@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../model/bill_model.dart';
 import '../../services/bill_service.dart';
 import '../../services/storage_service.dart';
-import 'upload_payment.dart';
+import 'detail_bill_customer.dart';
 
 class BillCustomerScreen extends StatefulWidget {
   const BillCustomerScreen({super.key});
@@ -16,6 +16,10 @@ class _BillCustomerScreenState extends State<BillCustomerScreen> {
   final storageService = StorageService();
 
   late Future<Map<String, dynamic>> billsFuture;
+  final List<String> months = [
+    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+  ];
 
   @override
   void initState() {
@@ -37,12 +41,13 @@ class _BillCustomerScreenState extends State<BillCustomerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF0F4FF),
+      backgroundColor: const Color(0xFFF9FAFB),
       appBar: AppBar(
-        title: const Text("Tagihan Bulanan", style: TextStyle(fontWeight: FontWeight.bold)),
-        backgroundColor: const Color(0xFF1E3A8A),
-        foregroundColor: Colors.white,
+        title: const Text("Tagihan", style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black87)),
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.black87,
         elevation: 0,
+        centerTitle: true,
       ),
       body: FutureBuilder<Map<String, dynamic>>(
         future: billsFuture,
@@ -53,48 +58,19 @@ class _BillCustomerScreenState extends State<BillCustomerScreen> {
 
           if (!snapshot.hasData || snapshot.data!['success'] != true) {
             return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.error_outline, size: 64, color: Colors.grey.shade400),
-                  const SizedBox(height: 16),
-                  Text(snapshot.data?['message'] ?? 'Gagal memuat tagihan', style: TextStyle(color: Colors.grey.shade600)),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: () => setState(() => billsFuture = _fetchBills()),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2563EB),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    ),
-                    child: const Text('Coba Lagi', style: TextStyle(color: Colors.white)),
-                  ),
-                ],
-              ),
+              child: Text(snapshot.data?['message'] ?? 'Gagal memuat tagihan', style: const TextStyle(color: Colors.grey)),
             );
           }
 
           List<Bill> bills = snapshot.data!['data'] ?? [];
+          final unpaidBills = bills.where((b) {
+            final s = b.status.toString().toLowerCase();
+            return s == 'false' || s == '0' || s == 'belum_lunas' || s == 'unpaid';
+          }).toList();
 
-          if (bills.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                      boxShadow: [BoxShadow(color: Colors.grey.withOpacity(0.1), blurRadius: 10)]
-                    ),
-                    child: const Icon(Icons.receipt_long, size: 64, color: Color(0xFF2563EB)),
-                  ),
-                  const SizedBox(height: 24),
-                  const Text('Hore! Tidak Ada Tagihan', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF1E293B))),
-                  const SizedBox(height: 8),
-                  const Text('Semua tagihan Anda sudah lunas.', style: TextStyle(color: Colors.grey)),
-                ],
-              ),
+          if (unpaidBills.isEmpty) {
+            return const Center(
+              child: Text('Hore! Tidak Ada Tagihan', style: TextStyle(fontWeight: FontWeight.bold)),
             );
           }
 
@@ -103,11 +79,10 @@ class _BillCustomerScreenState extends State<BillCustomerScreen> {
               setState(() => billsFuture = _fetchBills());
             },
             child: ListView.builder(
-              padding: const EdgeInsets.all(20),
-              itemCount: bills.length,
+              padding: const EdgeInsets.all(24),
+              itemCount: unpaidBills.length,
               itemBuilder: (context, index) {
-                final bill = bills[index];
-                return _billCard(bill);
+                return _billCard(unpaidBills[index]);
               },
             ),
           );
@@ -117,105 +92,97 @@ class _BillCustomerScreenState extends State<BillCustomerScreen> {
   }
 
   Widget _billCard(Bill bill) {
-    final isPaid = bill.status == 'paid' || bill.status == 'lunas';
-
+    final monthName = bill.month > 0 && bill.month <= 12 ? months[bill.month - 1] : bill.month.toString();
+    
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.only(bottom: 20),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade200),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withOpacity(0.08),
-            blurRadius: 12,
+            color: Colors.black.withOpacity(0.02),
+            blurRadius: 10,
             offset: const Offset(0, 4),
           )
         ],
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF2563EB).withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(14),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.calendar_today, color: Colors.orange, size: 20),
+                  const SizedBox(width: 8),
+                  Text(
+                    '$monthName ${bill.year}',
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                   ),
-                  child: const Icon(Icons.water_drop, color: Color(0xFF2563EB), size: 28),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Tagihan ${bill.month}',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF1E293B)),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Rp ${_formatAmount(bill.amount)}',
-                        style: const TextStyle(fontSize: 15, color: Color(0xFF2563EB), fontWeight: FontWeight.bold),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: isPaid ? const Color(0xFFDEF7EC) : const Color(0xFFFEE2E2),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    isPaid ? 'Lunas' : 'Belum Lunas',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: isPaid ? const Color(0xFF10B981) : const Color(0xFFEF4444),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          
-          if (!isPaid) ...[
-            const Divider(height: 1),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: SizedBox(
-                width: double.infinity,
-                height: 46,
-                child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.push(context, MaterialPageRoute(builder: (_) => const UploadPaymentScreen()));
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2563EB),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  child: const Text('Bayar Tagihan', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                ),
+                ],
               ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFEE2E2),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Text(
+                  'Belum Dibayar',
+                  style: TextStyle(color: Color(0xFFEF4444), fontSize: 10, fontWeight: FontWeight.bold),
+                ),
+              )
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text('Pemakaian', style: TextStyle(color: Colors.grey, fontSize: 12)),
+              Text('Tagihan', style: const TextStyle(color: Colors.grey, fontSize: 12)),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('${bill.usageValue} m³', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+              Text('Rp ${_formatAmount(bill.price)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.black87)),
+            ],
+          ),
+          const SizedBox(height: 16),
+          const Text('Batas Pembayaran', style: TextStyle(color: Colors.grey, fontSize: 12)),
+          const SizedBox(height: 4),
+          Text('20 $monthName ${bill.year}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+          const SizedBox(height: 20),
+          SizedBox(
+            width: double.infinity,
+            height: 44,
+            child: ElevatedButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => DetailBillCustomerScreen(bill: bill)),
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF2563EB),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                elevation: 0,
+              ),
+              child: const Text('Lihat Detail', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
             ),
-          ]
+          )
         ],
       ),
     );
   }
 
   String _formatAmount(double amount) {
-    final str = amount.toStringAsFixed(0);
-    final buffer = StringBuffer();
-    int count = 0;
-    for (int i = str.length - 1; i >= 0; i--) {
-      if (count > 0 && count % 3 == 0) buffer.write('.');
-      buffer.write(str[i]);
-      count++;
-    }
-    return buffer.toString().split('').reversed.join();
+    return amount.toStringAsFixed(0).replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.');
   }
 }

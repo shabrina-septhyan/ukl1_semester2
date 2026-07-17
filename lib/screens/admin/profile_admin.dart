@@ -16,6 +16,74 @@ class ProfileAdminScreen extends StatelessWidget {
     );
   }
 
+  // --- FUNGSI DIALOG VALIDASI / KONFIRMASI LOGOUT ---
+  void _showLogoutConfirmationDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      barrierDismissible: false, // User wajib memilih salah satu tombol
+      builder: (BuildContext context) {
+        return AlertDialog(
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: const Row(
+            children: [
+              Icon(Icons.logout_rounded, color: Color(0xFFEF4444)),
+              SizedBox(width: 8),
+              Text(
+                'Keluar Akun?',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black87,
+                ),
+              ),
+            ],
+          ),
+          content: const Text(
+            'Apakah Anda yakin ingin keluar dari akun ini?',
+            style: TextStyle(color: Colors.grey, fontSize: 14),
+          ),
+          actions: [
+            // Tombol Batal
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text(
+                'Batal',
+                style: TextStyle(
+                  color: Colors.grey,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            // Tombol Yakin / Keluar
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(context); // Tutup dialognya terlebih dahulu
+                _logout(context);       // Jalankan fungsi logout bawaan Anda
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFEF4444), // Warna merah disesuaikan tombol
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                elevation: 0,
+              ),
+              child: const Text(
+                'Keluar',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -58,14 +126,14 @@ class ProfileAdminScreen extends StatelessWidget {
                       shape: BoxShape.circle,
                       border: Border.all(color: const Color(0xFF2563EB), width: 2),
                       image: const DecorationImage(
-                        image: NetworkImage("https://ui-avatars.com/api/?name=William+Arthur&background=EBF4FF&color=1E3A8A"),
+                        image: NetworkImage("https://ui-avatars.com/api/?name=Shabrina+Se&background=EBF4FF&color=1E3A8A"),
                         fit: BoxFit.cover,
                       ),
                     ),
                   ),
                   const SizedBox(height: 16),
                   const Text(
-                    "wiliam artur",
+                    "shabrinase",
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
@@ -107,13 +175,13 @@ class ProfileAdminScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 24),
                 
-                _infoRow("Username", "wiliam.artur"),
+                _infoRow("Username", "shabrinase"),
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 12),
                   child: Divider(color: Color(0xFFF3F4F6), thickness: 1),
                 ),
                 
-                _infoRow("Email", "wiliam.artur@email.com"),
+                _infoRow("Email", "shabrina.se@email.com"),
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 12),
                   child: Divider(color: Color(0xFFF3F4F6), thickness: 1),
@@ -152,12 +220,14 @@ class ProfileAdminScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
+                
                 // Logout Button
                 SizedBox(
                   width: double.infinity,
                   height: 50,
                   child: ElevatedButton(
-                    onPressed: () => _logout(context),
+                    // DIUBAH: Memanggil fungsi dialog konfirmasi terlebih dahulu
+                    onPressed: () => _showLogoutConfirmationDialog(context), 
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFFEF4444), // Red for logout
                       shape: RoundedRectangleBorder(

@@ -1,10 +1,10 @@
 final String baseUrl = "https://learn.smktelkom-mlg.sch.id/pdam";
-final String appKey = "da90760feb89bf96e5ac0f1029fc370c9f4597ba";
+final String appKey = "9d4772e9ee71facce0beffd9eadc67e3016160eb";
 
 Map<String, String> getHeaders() {
   return {
     "Content-Type": "application/json",
     "Accept": "application/json",
-    "app-key": appKey,
+    "APP-KEY": appKey, // 👈 Menggunakan huruf kapital sesuai kebutuhan server
   };
 }

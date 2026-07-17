@@ -148,7 +148,10 @@ class _DashboardContentState extends State<_DashboardContent> {
 
       if (billsResult['success'] == true && mounted) {
         final bills = billsResult['data'] as List<Bill>;
-        final unpaid = bills.where((b) => b.status != 'paid' && b.status != 'lunas').length;
+        final unpaid = bills.where((b) {
+          final s = b.status.toString().toLowerCase();
+          return s == 'false' || s == '0' || s == 'belum_lunas' || s == 'unpaid';
+        }).length;
         setState(() => _unpaidBills = unpaid);
       }
     }
@@ -321,7 +324,8 @@ class _DashboardContentState extends State<_DashboardContent> {
   }
 
   Widget _activityTile(Bill bill) {
-    final bool isPaid = bill.status == 'paid' || bill.status == 'lunas';
+    final String s = bill.status.toString().toLowerCase();
+    final bool isPaid = s == 'true' || s == '1' || s == 'lunas' || s == 'paid';
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 6),
       padding: const EdgeInsets.all(16),
@@ -337,7 +341,7 @@ class _DashboardContentState extends State<_DashboardContent> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text("Tagihan ${bill.month}", style: const TextStyle(fontWeight: FontWeight.bold)),
-                Text("Rp ${_formatAmount(bill.amount)}", style: const TextStyle(color: Colors.grey, fontSize: 12)),
+                Text("Rp ${_formatAmount(bill.price)}", style: const TextStyle(color: Colors.grey, fontSize: 12)),
               ],
             ),
           ),

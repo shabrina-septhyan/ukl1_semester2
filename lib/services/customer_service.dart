@@ -26,15 +26,30 @@ class CustomerService {
       );
 
       if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
+        final decodedBody = jsonDecode(response.body);
+        print("GET CUSTOMERS RESPONSE: $decodedBody");
+
+        List<dynamic> listData = [];
+        if (decodedBody is Map<String, dynamic> && decodedBody.containsKey('data')) {
+          listData = decodedBody['data'] is List ? decodedBody['data'] : [];
+        } else if (decodedBody is List) {
+          listData = decodedBody;
+        }
+
         return {
           "success": true,
-          "data": (data['data'] as List)
-              .map<Customer>((customer) => Customer.fromJson(customer))
-              .toList(),
-          "message": data['message'] ?? "Success",
+          "data": listData.map<Customer>((customer) {
+            try {
+              return Customer.fromJson(customer);
+            } catch (e) {
+              print("Error parsing customer: $e, data: $customer");
+              rethrow;
+            }
+          }).toList(),
+          "message": decodedBody is Map ? (decodedBody['message'] ?? "Success") : "Success",
         };
       } else {
+        print("GET CUSTOMERS FAILED: ${response.statusCode} - ${response.body}");
         return {
           "success": false,
           "data": [],
@@ -43,7 +58,7 @@ class CustomerService {
       }
 
     } catch (e) {
-
+      print("GET CUSTOMERS ERROR: $e");
       return {
         "success": false,
         "data": [],
@@ -99,55 +114,51 @@ class CustomerService {
   // ==========================
   Future<Map<String, dynamic>> createCustomer({
     required String token,
+    required String username,
+    required String password,
+    required String customerNumber,
     required String name,
     required String phone,
     required String address,
-    required String email,
-    required String accountNumber,
-    String? meterNumber,
+    required int serviceId,
   }) async {
 
     try {
-
       final body = {
+        "username": username,
+        "password": password,
+        "customer_number": customerNumber,
         "name": name,
         "phone": phone,
         "address": address,
-        "email": email,
-        "account_number": accountNumber,
+        "service_id": serviceId,
       };
-
-      if (meterNumber != null) {
-        body["meter_number"] = meterNumber;
-      }
 
       final response = await http.post(
         Uri.parse("$baseUrl/customers"),
-
         headers: {
           ...getHeaders(),
           "Authorization": "Bearer $token",
         },
-
         body: jsonEncode(body),
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = jsonDecode(response.body);
+        final customerData = data['data'] is List ? (data['data'].isNotEmpty ? data['data'][0] : null) : data['data'];
         return {
           "success": true,
-          "data": Customer.fromJson(data['data']),
+          "data": customerData != null ? Customer.fromJson(customerData) : null,
           "message": data['message'] ?? "Customer created successfully",
         };
       } else {
         return {
           "success": false,
-          "message": "Failed to create customer",
+          "message": "Failed to create customer: ${response.statusCode}",
         };
       }
 
     } catch (e) {
-
       return {
         "success": false,
         "message": e.toString(),
@@ -161,33 +172,28 @@ class CustomerService {
   Future<Map<String, dynamic>> updateCustomer({
     required String token,
     required String customerId,
+    String? customerNumber,
     String? name,
     String? phone,
     String? address,
-    String? email,
-    String? accountNumber,
-    String? meterNumber,
+    int? serviceId,
   }) async {
 
     try {
-
       final body = <String, dynamic>{};
 
+      if (customerNumber != null) body["customer_number"] = customerNumber;
       if (name != null) body["name"] = name;
       if (phone != null) body["phone"] = phone;
       if (address != null) body["address"] = address;
-      if (email != null) body["email"] = email;
-      if (accountNumber != null) body["account_number"] = accountNumber;
-      if (meterNumber != null) body["meter_number"] = meterNumber;
+      if (serviceId != null) body["service_id"] = serviceId;
 
-      final response = await http.put(
+      final response = await http.patch(
         Uri.parse("$baseUrl/customers/$customerId"),
-
         headers: {
           ...getHeaders(),
           "Authorization": "Bearer $token",
         },
-
         body: jsonEncode(body),
       );
 
@@ -201,12 +207,11 @@ class CustomerService {
       } else {
         return {
           "success": false,
-          "message": "Failed to update customer",
+          "message": "Failed to update customer: ${response.statusCode}",
         };
       }
 
     } catch (e) {
-
       return {
         "success": false,
         "message": e.toString(),
@@ -274,15 +279,30 @@ class CustomerService {
       );
 
       if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
+        final decodedBody = jsonDecode(response.body);
+        print("SEARCH CUSTOMERS RESPONSE: $decodedBody");
+
+        List<dynamic> listData = [];
+        if (decodedBody is Map<String, dynamic> && decodedBody.containsKey('data')) {
+          listData = decodedBody['data'] is List ? decodedBody['data'] : [];
+        } else if (decodedBody is List) {
+          listData = decodedBody;
+        }
+
         return {
           "success": true,
-          "data": (data['data'] as List)
-              .map<Customer>((customer) => Customer.fromJson(customer))
-              .toList(),
-          "message": "Success",
+          "data": listData.map<Customer>((customer) {
+            try {
+              return Customer.fromJson(customer);
+            } catch (e) {
+              print("Error parsing search customer: $e, data: $customer");
+              rethrow;
+            }
+          }).toList(),
+          "message": decodedBody is Map ? (decodedBody['message'] ?? "Success") : "Success",
         };
       } else {
+        print("SEARCH CUSTOMERS FAILED: ${response.statusCode} - ${response.body}");
         return {
           "success": false,
           "data": [],
@@ -291,7 +311,7 @@ class CustomerService {
       }
 
     } catch (e) {
-
+      print("SEARCH CUSTOMERS ERROR: $e");
       return {
         "success": false,
         "data": [],

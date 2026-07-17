@@ -4,8 +4,8 @@ import '../../services/storage_service.dart';
 import '../../model/bill_model.dart';
 import '../customer/bill_customer.dart';
 import '../customer/upload_payment.dart';
-import '../customer/payment_history.dart';
 import '../customer/profile_customer.dart';
+import '../customer/transaksi_customer.dart';
 import '../../widgets/bottom_navbar.dart';
 
 
@@ -26,6 +26,7 @@ class _DashboardCustomerScreenState extends State<DashboardCustomerScreen> {
   double _currentBillAmount = 0;
   bool _hasUnpaidBill = false;
   Bill? _currentBill;
+  List<Bill> _allBills = [];
 
   @override
   void initState() {
@@ -47,17 +48,22 @@ class _DashboardCustomerScreenState extends State<DashboardCustomerScreen> {
       final billsResult = await billService.getBillsByCustomer(token: token, customerId: uid);
       if (billsResult['success'] == true) {
         final bills = billsResult['data'] as List<Bill>;
-        final unpaidBills = bills.where((b) => b.status != 'paid' && b.status != 'lunas').toList();
+        final unpaidBills = bills.where((b) {
+          final s = b.status.toString().toLowerCase();
+          return s == 'false' || s == '0' || s == 'belum_lunas' || s == 'unpaid';
+        }).toList();
 
         if (unpaidBills.isNotEmpty) {
           unpaidBills.sort((a, b) => b.month.compareTo(a.month)); // Latest unpaid
           setState(() {
-            _currentBillAmount = unpaidBills.fold(0, (sum, item) => sum + item.amount);
+            _allBills = bills;
+            _currentBillAmount = unpaidBills.fold(0, (sum, item) => sum + item.price);
             _hasUnpaidBill = true;
             _currentBill = unpaidBills.first;
           });
         } else {
           setState(() {
+            _allBills = bills;
             _currentBillAmount = 0;
             _hasUnpaidBill = false;
             _currentBill = null;
@@ -71,9 +77,8 @@ class _DashboardCustomerScreenState extends State<DashboardCustomerScreen> {
     setState(() => _selectedIndex = index);
     switch (index) {
       case 0: break;
-      case 1: Navigator.push(context, MaterialPageRoute(builder: (_) => const BillCustomerScreen())); break;
-      case 2: Navigator.push(context, MaterialPageRoute(builder: (_) => const PaymentHistoryScreen())); break;
-      case 3: Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileCustomerScreen())); break;
+      case 1: Navigator.push(context, MaterialPageRoute(builder: (_) => const TransaksiCustomerScreen())); break;
+      case 2: Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileCustomerScreen())); break;
     }
     if (index != 0) setState(() => _selectedIndex = 0);
   }
@@ -228,57 +233,16 @@ class _DashboardCustomerScreenState extends State<DashboardCustomerScreen> {
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          const SizedBox(height: 16),
-                          // Fake Chart Representation
+                          // Real Chart Representation using CustomPaint
                           Container(
-                            height: 100,
+                            height: 120,
                             width: double.infinity,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFEBF3FF),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Stack(
-                              children: [
-                                Positioned(
-                                  bottom: 0,
-                                  left: 0,
-                                  right: 0,
-                                  top: 40,
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        begin: Alignment.topCenter,
-                                        end: Alignment.bottomCenter,
-                                        colors: [
-                                          const Color(0xFF2563EB).withOpacity(0.3),
-                                          const Color(0xFF2563EB).withOpacity(0.0),
-                                        ],
-                                      ),
-                                      borderRadius: const BorderRadius.only(
-                                        bottomLeft: Radius.circular(12),
-                                        bottomRight: Radius.circular(12),
-                                      ),
-                                    ),
+                            padding: const EdgeInsets.only(top: 20, bottom: 10),
+                            child: _allBills.isEmpty
+                                ? const Center(child: Text('Belum ada data', style: TextStyle(color: Colors.grey)))
+                                : CustomPaint(
+                                    painter: _ChartPainter(_allBills),
                                   ),
-                                ),
-                                const Center(
-                                  child: Text(
-                                    'Chart (Simulated)',
-                                    style: TextStyle(color: Color(0xFF2563EB), fontSize: 12),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: const [
-                              Text('10 m³', style: TextStyle(color: Colors.grey, fontSize: 10)),
-                              Text('15 m³', style: TextStyle(color: Colors.grey, fontSize: 10)),
-                              Text('12 m³', style: TextStyle(color: Colors.grey, fontSize: 10)),
-                              Text('20 m³', style: TextStyle(color: Colors.grey, fontSize: 10)),
-                            ],
                           ),
                           const SizedBox(height: 16),
                           if (_hasUnpaidBill)
@@ -287,7 +251,7 @@ class _DashboardCustomerScreenState extends State<DashboardCustomerScreen> {
                               height: 48,
                               child: ElevatedButton(
                                 onPressed: () {
-                                  Navigator.push(context, MaterialPageRoute(builder: (_) => const UploadPaymentScreen()));
+                                  Navigator.push(context, MaterialPageRoute(builder: (_) => UploadPaymentScreen(bill: _currentBill!)));
                                 },
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: const Color(0xFF2563EB),
@@ -330,7 +294,7 @@ class _DashboardCustomerScreenState extends State<DashboardCustomerScreen> {
                             ),
                           ),
                           GestureDetector(
-                            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BillCustomerScreen())),
+                            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TransaksiCustomerScreen())),
                             child: const Text(
                               'Lihat Semua',
                               style: TextStyle(
@@ -408,8 +372,7 @@ class _DashboardCustomerScreenState extends State<DashboardCustomerScreen> {
           elevation: 0,
           items: const [
             BottomNavigationBarItem(icon: Icon(Icons.home_filled), label: 'Beranda'),
-            BottomNavigationBarItem(icon: Icon(Icons.receipt_long), label: 'Tagihan'),
-            BottomNavigationBarItem(icon: Icon(Icons.history), label: 'Riwayat'),
+            BottomNavigationBarItem(icon: Icon(Icons.receipt_long), label: 'Transaksi'),
             BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profil'),
           ],
         ),
@@ -418,7 +381,8 @@ class _DashboardCustomerScreenState extends State<DashboardCustomerScreen> {
   }
 
   Widget _billTile(Bill bill) {
-    final isPaid = bill.status == 'paid' || bill.status == 'lunas';
+    final String s = bill.status.toString().toLowerCase();
+    final bool isPaid = s == 'true' || s == '1' || s == 'lunas' || s == 'paid';
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
@@ -458,7 +422,7 @@ class _DashboardCustomerScreenState extends State<DashboardCustomerScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Rp ${_formatAmount(bill.amount)}',
+                  'Rp ${_formatAmount(bill.price)}',
                   style: const TextStyle(color: Colors.grey, fontSize: 13),
                 ),
               ],
@@ -502,4 +466,120 @@ class _DashboardCustomerScreenState extends State<DashboardCustomerScreen> {
     }
     return buffer.toString().split('').reversed.join();
   }
+}
+
+class _ChartPainter extends CustomPainter {
+  final List<Bill> bills;
+  _ChartPainter(this.bills);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (bills.isEmpty) return;
+    
+    // Sort bills by year then month to get chronological order
+    final sortedBills = List<Bill>.from(bills)
+      ..sort((a, b) {
+        int yearCompare = a.year.compareTo(b.year);
+        if (yearCompare != 0) return yearCompare;
+        return a.month.compareTo(b.month);
+      });
+      
+    // Take up to last 6 months
+    final recentBills = sortedBills.length > 6 ? sortedBills.sublist(sortedBills.length - 6) : sortedBills;
+    
+    final maxUsage = recentBills.map((e) => e.usageValue).reduce((a, b) => a > b ? a : b).toDouble();
+    final effectiveMax = maxUsage < 10 ? 10.0 : maxUsage * 1.2;
+    
+    final paintLine = Paint()
+      ..color = const Color(0xFF2563EB)
+      ..strokeWidth = 3
+      ..style = PaintingStyle.stroke;
+      
+    final paintDot = Paint()
+      ..color = const Color(0xFF2563EB)
+      ..style = PaintingStyle.fill;
+      
+    final path = Path();
+    final fillPath = Path();
+    
+    final stepX = size.width / (recentBills.length > 1 ? recentBills.length - 1 : 1);
+    
+    List<Offset> points = [];
+    
+    for (int i = 0; i < recentBills.length; i++) {
+      final bill = recentBills[i];
+      final x = recentBills.length == 1 ? size.width / 2 : i * stepX;
+      final y = size.height - (bill.usageValue / effectiveMax) * size.height;
+      
+      points.add(Offset(x, y));
+      
+      if (i == 0) {
+        path.moveTo(x, y);
+        fillPath.moveTo(x, size.height);
+        fillPath.lineTo(x, y);
+      } else {
+        path.lineTo(x, y);
+        fillPath.lineTo(x, y);
+      }
+      
+      // Draw text label for month
+      final textSpan = TextSpan(
+        text: _getMonthAbbr(bill.month),
+        style: const TextStyle(color: Colors.grey, fontSize: 10),
+      );
+      final textPainter = TextPainter(
+        text: textSpan,
+        textDirection: TextDirection.ltr,
+      );
+      textPainter.layout();
+      textPainter.paint(canvas, Offset(x - (textPainter.width / 2), size.height + 5));
+      
+      // Draw text label for value
+      final valueSpan = TextSpan(
+        text: '${bill.usageValue}',
+        style: const TextStyle(color: Color(0xFF2563EB), fontSize: 10, fontWeight: FontWeight.bold),
+      );
+      final valuePainter = TextPainter(
+        text: valueSpan,
+        textDirection: TextDirection.ltr,
+      );
+      valuePainter.layout();
+      valuePainter.paint(canvas, Offset(x - (valuePainter.width / 2), y - 18));
+    }
+    
+    if (points.length > 1) {
+      fillPath.lineTo(points.last.dx, size.height);
+      fillPath.close();
+      
+      final gradient = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          const Color(0xFF2563EB).withOpacity(0.3),
+          const Color(0xFF2563EB).withOpacity(0.0),
+        ],
+      );
+      
+      final paintFill = Paint()
+        ..shader = gradient.createShader(Rect.fromLTWH(0, 0, size.width, size.height))
+        ..style = PaintingStyle.fill;
+        
+      canvas.drawPath(fillPath, paintFill);
+      canvas.drawPath(path, paintLine);
+    }
+    
+    for (var point in points) {
+      canvas.drawCircle(point, 4, paintDot);
+      canvas.drawCircle(point, 2, Paint()..color = Colors.white);
+    }
+  }
+
+  String _getMonthAbbr(int month) {
+    const abbrs = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    if (month >= 1 && month <= 12) return abbrs[month - 1];
+    return month.toString();
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }

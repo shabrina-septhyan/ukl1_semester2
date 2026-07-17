@@ -1,43 +1,55 @@
 class Customer {
   final String id;
+  final String? userId;
+  final String customerNumber;
   final String name;
   final String phone;
   final String address;
-  final String email;
-  final String accountNumber;
-  final String? meterNumber;
+  final String? serviceId;
+  final String? ownerToken;
+  final String? createdAt;
+  final String? updatedAt;
 
   Customer({
     required this.id,
+    this.userId,
+    required this.customerNumber,
     required this.name,
     required this.phone,
     required this.address,
-    required this.email,
-    required this.accountNumber,
-    this.meterNumber,
+    this.serviceId,
+    this.ownerToken,
+    this.createdAt,
+    this.updatedAt,
   });
 
   factory Customer.fromJson(Map<String, dynamic> json) {
     return Customer(
       id: json['id'].toString(),
-      name: json['name'] ?? '',
-      phone: json['phone'] ?? '',
-      address: json['address'] ?? '',
-      email: json['email'] ?? '',
-      accountNumber: json['account_number'] ?? '',
-      meterNumber: json['meter_number'],
+      userId: json['user_id']?.toString(),
+      customerNumber: json['customer_number']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      phone: json['phone']?.toString() ?? '',
+      address: json['address']?.toString() ?? '',
+      serviceId: json['service_id']?.toString(),
+      ownerToken: json['owner_token']?.toString(),
+      createdAt: json['createdAt']?.toString() ?? json['created_at']?.toString(),
+      updatedAt: json['updatedAt']?.toString() ?? json['updated_at']?.toString(),
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
       'id': id,
+      'user_id': userId,
+      'customer_number': customerNumber,
       'name': name,
       'phone': phone,
       'address': address,
-      'email': email,
-      'account_number': accountNumber,
-      'meter_number': meterNumber,
+      'service_id': serviceId,
+      'owner_token': ownerToken,
+      'createdAt': createdAt,
+      'updatedAt': updatedAt,
     };
   }
 }
